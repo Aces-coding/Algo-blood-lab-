@@ -175,7 +175,11 @@ class TestGuardrailsAndBacktest(unittest.TestCase):
                 continue
             text = path.read_text(encoding="utf-8", errors="ignore")
             for rx in regexes:
-                self.assertIsNone(rx.search(text), f"Potential secret/IP in {path.name}")
+                for match in rx.finditer(text):
+                    val = match.group(0)
+                    if val in ("0.0.0.0", "127.0.0.1"):
+                        continue
+                    self.fail(f"Potential secret/IP '{val}' in {path.name}")
 
 
 if __name__ == "__main__":

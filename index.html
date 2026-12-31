@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aces Algo Lab // Paper + Kalshi Demo</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>ACES ALGO LAB</h1>
+          <p class="subtitle">Trending Volume Breakout · Strict 1:1 TP/SL</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-cyan">PAPER + KALSHI DEMO</span>
+        <span class="badge badge-safe" id="authBadge">OPEN DEMO</span>
+      </div>
+    </header>
+
+    <section class="card hidden" id="loginCard">
+      <h2>Dashboard Unlock</h2>
+      <p class="muted">Enter your optional <code>DASH_PASSWORD</code> to view session &amp; demo controls.</p>
+      <div class="form-row">
+        <input type="password" id="loginPassword" placeholder="Dashboard password" autocomplete="current-password">
+        <button class="btn btn-primary" id="loginBtn" type="button">Unlock</button>
+      </div>
+      <p class="error-text" id="loginError"></p>
+    </section>
+
+    <main id="mainApp">
+      <section class="grid-top">
+        <article class="card">
+          <div class="card-head">
+            <h2>Live Session Window</h2>
+            <span class="pill" id="sessionPill">Checking...</span>
+          </div>
+          <p class="status-line" id="sessionStatusText">Loading Eastern Time session clock...</p>
+          <div class="window-list">
+            <div class="window-item"><strong>NYC Open</strong><span>09:30–11:00 ET · Stocks, Forex, Crypto</span></div>
+            <div class="window-item"><strong>UK / London Open</strong><span>08:00–10:00 London · Forex, Crypto</span></div>
+            <div class="window-item"><strong>Asian / Tokyo Open</strong><span>09:00–11:00 Tokyo · Forex, Crypto</span></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>Kalshi Demo API</h2>
+            <span class="pill" id="kalshiStatePill">Checking...</span>
+          </div>
+          <div class="kv-grid" id="kalshiMeta"></div>
+          <div class="actions-row">
+            <button class="btn btn-secondary" id="refreshKalshiBtn" type="button">Refresh Markets</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Multi-Asset Breakout Backtest</h2>
+          <span class="muted small">Hard-locked to paper mode · Strict 1:1 R:R</span>
+        </div>
+        <div class="controls-grid">
+          <label class="control">
+            <span>Session Filter</span>
+            <select id="sessionFilterSelect">
+              <option value="both" selected>Compare ON vs. OFF</option>
+              <option value="on">Session Filter ON Only</option>
+              <option value="off">Session Filter OFF Only</option>
+            </select>
+          </label>
+          <label class="control">
+            <span>Days (1–7)</span>
+            <input type="number" id="daysInput" min="1" max="7" value="3">
+          </label>
+          <label class="control">
+            <span>1:1 Stop Distance (bps, 10–200)</span>
+            <input type="number" id="stopBpsInput" min="10" max="200" step="5" value="40">
+          </label>
+          <div class="control control-btn">
+            <button class="btn btn-primary" id="runBacktestBtn" type="button">Run Backtest</button>
+          </div>
+        </div>
+        <p class="error-text" id="backtestError"></p>
+
+        <div class="table-wrap" id="frictionWrap"></div>
+        <div class="table-wrap" id="backtestWrap"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Kalshi Demo Markets &amp; Read-Only Signal Preview</h2>
+          <span class="muted small" id="marketsSourceLabel">Loading...</span>
+        </div>
+        <div class="table-wrap" id="marketsWrap"></div>
+        <div class="score-box hidden" id="scoreBox"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Railway Environment Variables Checklist</h2>
+          <span class="muted small">Paste in Railway → Variables (never commit secrets)</span>
+        </div>
+        <div class="env-list">
+          <div class="env-row"><code>TRADING_ENV=paper</code><span>Required hard paper lock</span></div>
+          <div class="env-row"><code>KALSHI_ENV=demo</code><span>Required hard Demo lock</span></div>
+          <div class="env-row"><code>KALSHI_API_BASE=https://demo-api.kalshi.co/trade-api/v2</code><span>Demo endpoint</span></div>
+          <div class="env-row"><code>KALSHI_API_KEY_ID</code><span>Optional read-only Demo key ID</span></div>
+          <div class="env-row"><code>KALSHI_PRIVATE_KEY_PEM</code><span>Optional Demo RSA private key</span></div>
+          <div class="env-row"><code>DASH_PASSWORD</code><span>Optional dashboard password lock</span></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      Strictly educational paper &amp; Kalshi Demo research only — no real-money orders are ever placed. Not financial advice.
+    </footer>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
