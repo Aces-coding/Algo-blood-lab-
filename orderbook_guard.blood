@@ -1,0 +1,124 @@
+/// Experimental Pre-Alpha Reference Module (Blood v0.0.19 - v0.0.25) — v2
+///
+/// WARNING: Blood is early pre-alpha (released Dec 22, 2026). Its own creators
+/// explicitly warn NOT to use it for production, live payments, or real trading
+/// funds (unaudited TLS/crypto, safety checker gaps, WSL + Clang on Windows).
+///
+/// New in v2:
+///   - Pure `is_in_session_window` guard for NYC (09:30-11:00 ET),
+///     UK/London (08:00-10:00 London), and Asian/Tokyo (09:00-11:00 Tokyo).
+///   - Pure `asset_eligible_for_session` blocking US stocks outside NYC Open.
+///
+/// NOTE: Reference-only sketch — NOT compiled or cleared for live trading.
+
+namespace orderbook_guard
+
+enum SessionCode {
+    NycOpen,
+    LondonOpen,
+    TokyoOpen,
+    OutsideWindow,
+}
+
+enum AssetClass {
+    Stocks,
+    Forex,
+    Crypto,
+}
+
+enum Side {
+    Long,
+    Short,
+}
+
+/// Pure half-open [start, end) minute-of-day check for local session windows.
+fn is_in_session_window(code: SessionCode, local_hour: i64, local_minute: i64) -> bool {
+    let mins = local_hour * 60 + local_minute
+    match code {
+        SessionCode.NycOpen => mins >= 570 && mins < 660,      // 09:30 - 11:00 ET
+        SessionCode.LondonOpen => mins >= 480 && mins < 600,   // 08:00 - 10:00 London
+        SessionCode.TokyoOpen => mins >= 540 && mins < 660,    // 09:00 - 11:00 Tokyo
+        SessionCode.OutsideWindow => false,
+    }
+}
+
+/// Pure asset-class eligibility guard: US stocks are NYC Open ONLY.
+fn asset_eligible_for_session(asset: AssetClass, session: SessionCode) -> bool {
+    match session {
+        SessionCode.NycOpen => true,
+        SessionCode.LondonOpen => match asset {
+            AssetClass.Stocks => false,
+            AssetClass.Forex => true,
+            AssetClass.Crypto => true,
+        },
+        SessionCode.TokyoOpen => match asset {
+            AssetClass.Stocks => false,
+            AssetClass.Forex => true,
+            AssetClass.Crypto => true,
+        },
+        SessionCode.OutsideWindow => false,
+    }
+}
+
+/// Pure strict 1:1 TP/SL invariant check (zero heap allocations, no effects).
+fn is_strict_one_to_one(
+    side: Side,
+    entry_cents: i64,
+    tp_cents: i64,
+    sl_cents: i64,
+    tick_tolerance_cents: i64,
+) -> bool {
+    if entry_cents <= 0 || tp_cents <= 0 || sl_cents <= 0 {
+        return false
+    }
+    let risk = match side {
+        Side.Long => entry_cents - sl_cents,
+        Side.Short => sl_cents - entry_cents,
+    }
+    let reward = match side {
+        Side.Long => tp_cents - entry_cents,
+        Side.Short => entry_cents - tp_cents,
+    }
+    if risk <= 0 || reward <= 0 {
+        return false
+    }
+    let diff = if reward >= risk { reward - risk } else { risk - reward }
+    diff <= tick_tolerance_cents
+}
+
+/// Explicit effect boundary for checking the hard paper/demo lock.
+fn require_paper_mode() -> bool needs { std.sys.Env } {
+    match std.sys.Env.get("TRADING_ENV") {
+        Some(v) => v == "paper",
+        None => false,
+    }
+}
+
+test "exact session open and close minute boundaries" {
+    assert !is_in_session_window(SessionCode.NycOpen, 9, 29)
+    assert is_in_session_window(SessionCode.NycOpen, 9, 30)
+    assert !is_in_session_window(SessionCode.NycOpen, 11, 0)
+
+    assert !is_in_session_window(SessionCode.LondonOpen, 7, 59)
+    assert is_in_session_window(SessionCode.LondonOpen, 8, 0)
+    assert !is_in_session_window(SessionCode.LondonOpen, 10, 0)
+
+    assert !is_in_session_window(SessionCode.TokyoOpen, 8, 59)
+    assert is_in_session_window(SessionCode.TokyoOpen, 9, 0)
+    assert !is_in_session_window(SessionCode.TokyoOpen, 11, 0)
+}
+
+test "us stocks blocked outside nyc open" {
+    assert asset_eligible_for_session(AssetClass.Stocks, SessionCode.NycOpen)
+    assert !asset_eligible_for_session(AssetClass.Stocks, SessionCode.LondonOpen)
+    assert !asset_eligible_for_session(AssetClass.Stocks, SessionCode.TokyoOpen)
+    assert asset_eligible_for_session(AssetClass.Forex, SessionCode.LondonOpen)
+    assert asset_eligible_for_session(AssetClass.Crypto, SessionCode.TokyoOpen)
+}
+
+test "any symmetric distance passes 1:1 invariant" (seed: u64, mut random: std.Tape) {
+    let entry = random.range_i64(1000_00, 200000_00)
+    let dist = random.range_i64(100, 5000_00)
+    assert is_strict_one_to_one(Side.Long, entry, entry + dist, entry - dist, 0)
+    assert is_strict_one_to_one(Side.Short, entry, entry - dist, entry + dist, 0)
+}

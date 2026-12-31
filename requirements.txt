@@ -1,0 +1,4 @@
+# Pure Python standard library only — zero external packages required!
+# Tested on Python 3.9+ (Windows 4GB RAM, GitHub Codespaces, Railway).
+# Note: On Windows without system tzdata, session_filter.py includes a
+# zero-dependency US/UK/Japan DST fallback if zoneinfo cannot locate tz files.
